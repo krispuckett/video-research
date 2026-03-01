@@ -13,13 +13,13 @@ description: >
 
 Extract, analyze, verify, and synthesize video content into a research-grade report.
 
-## CRITICAL: Sub-Agent Only
+## CRITICAL: Run as Sub-Agent or Background Task
 
-**This skill MUST run as a sub-agent via `sessions_spawn`.** Video transcripts + multi-claim
-research will consume enormous context. Never run this in main session.
+**This skill should run as a sub-agent or background task.** Video transcripts + multi-claim
+research will consume enormous context. Never run this in your main conversation session.
 
-If triggered in main session, immediately spawn a sub-agent with the video URL and any
-user focus areas, then return control.
+If triggered in the main session, spawn a background task or sub-agent with the video URL
+and any user focus areas, then return control.
 
 ## Overview
 
@@ -27,7 +27,7 @@ user focus areas, then return control.
 2. **Analyze** — Parse transcript into verifiable claims, recommendations, and references
 3. **Verify** — Cross-reference each claim against published research
 4. **Synthesize** — Produce structured report with confidence levels
-5. **Deliver** — Save to Craft as a collection item
+5. **Deliver** — Save report as markdown (or deliver to configured tool)
 
 ## Phase 1: Extract Transcript
 
@@ -161,17 +161,13 @@ These are **non-negotiable**:
 
 ## Phase 4: Health Profile Check
 
-**If the video is health-related**, read `~/clawd/memory/health-profile.md` and flag any
-recommendations that conflict with Kris's known constraints:
-
-- Cow dairy intolerance
-- No NSAIDs
-- Iron protocol (low ferritin)
-- SIBO treatment
-- Chronic fatigue
-- Any medications or supplements listed
+**If the video is health-related** and a user health profile exists, cross-reference
+recommendations against known constraints (allergies, medications, conditions, dietary
+restrictions, etc.).
 
 Add a **"Personal Relevance"** section to the report noting conflicts and considerations.
+
+If no health profile is available, skip this phase.
 
 ## Phase 5: Synthesis
 
@@ -223,38 +219,22 @@ Produce the final report in this structure:
 [Brief: how many claims extracted, how many verified, search strategy, limitations]
 ```
 
-## Phase 6: Deliver to Craft
+## Phase 6: Deliver Report
 
-**MANDATORY.** Every video research report gets delivered to Craft automatically — never wait for the user to ask.
-
-Add to the **Rivendell Research collection** (`1ccb3ba7-695e-9ecf-f838-fd87c3a5109a`) as a proper collection item.
+**Default: Save as a local markdown file.**
 
 ```bash
-# Step 1: Create collection item
-mcporter call craft.collectionItems_add --args '{
-  "collectionBlockId": "1ccb3ba7-695e-9ecf-f838-fd87c3a5109a",
-  "items": [{
-    "source": "[Video Title — Speaker (Org)]",
-    "properties": {
-      "type": "Video",
-      "link": "[YouTube URL]",
-      "key_insights": "[2-3 sentence summary of key findings]",
-      "added": "[YYYY-MM-DD]"
-    }
-  }]
-}' --timeout 15000
-
-# Step 2: Add full report content to the collection item page
-# Use the item ID returned from step 1
-mcporter call craft.markdown_add --args '{
-  "markdown": "[full report markdown]",
-  "position": {"pageId": "[ITEM_ID_FROM_STEP_1]", "position": "end"}
-}' --timeout 30000
+# Generate a filename from the video title and date
+# Example: ./video-research-2026-03-01-huberman-sleep.md
 ```
 
-**Include the Craft deep link in your output:** `craftdocs://open?blockId=[ITEM_ID]`
+Save the full report as a markdown file in the current working directory. Use a descriptive
+filename: `video-research-YYYY-MM-DD-[slugified-title].md`
 
-**If Craft delivery fails**, save locally and inform the user. But always attempt Craft first.
+Always tell the user where the file was saved.
+
+**By default, reports are saved as local markdown files. Configure delivery to your
+preferred tool (Craft, Notion, Obsidian, etc.) by customizing this phase.**
 
 ## Handling Different Video Types
 
@@ -302,7 +282,7 @@ When the user says something like "watch this but I mainly care about the nutrit
 | Too many claims (>20) | Group similar claims, prioritize central thesis + health/safety |
 | Claim is too vague to verify | Note as "UNVERIFIABLE — claim too vague" and move on |
 | Cited study doesn't exist | Explicitly note: "Referenced study could not be located" |
-| Craft delivery fails | Save locally, inform user |
+| File save fails | Try alternate path, inform user |
 
 ## Quality Checklist (Before Delivery)
 
