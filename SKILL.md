@@ -225,18 +225,36 @@ Produce the final report in this structure:
 
 ## Phase 6: Deliver to Craft
 
-Save the report to Craft. Use the Rivendell space for research documents.
+**MANDATORY.** Every video research report gets delivered to Craft automatically — never wait for the user to ask.
+
+Add to the **Rivendell Research collection** (`1ccb3ba7-695e-9ecf-f838-fd87c3a5109a`) as a proper collection item.
 
 ```bash
-# Add to Rivendell as a page
+# Step 1: Create collection item
+mcporter call craft.collectionItems_add --args '{
+  "collectionBlockId": "1ccb3ba7-695e-9ecf-f838-fd87c3a5109a",
+  "items": [{
+    "source": "[Video Title — Speaker (Org)]",
+    "properties": {
+      "type": "Video",
+      "link": "[YouTube URL]",
+      "key_insights": "[2-3 sentence summary of key findings]",
+      "added": "[YYYY-MM-DD]"
+    }
+  }]
+}' --timeout 15000
+
+# Step 2: Add full report content to the collection item page
+# Use the item ID returned from step 1
 mcporter call craft.markdown_add --args '{
   "markdown": "[full report markdown]",
-  "position": {"pageId": "DCCB91B5-CFED-4BE8-B039-59DED9FE558E", "position": "end"}
+  "position": {"pageId": "[ITEM_ID_FROM_STEP_1]", "position": "end"}
 }' --timeout 30000
 ```
 
-**If Craft delivery fails**, save to a temporary local file and inform the user it needs
-manual transfer. But always attempt Craft first.
+**Include the Craft deep link in your output:** `craftdocs://open?blockId=[ITEM_ID]`
+
+**If Craft delivery fails**, save locally and inform the user. But always attempt Craft first.
 
 ## Handling Different Video Types
 
