@@ -1,6 +1,6 @@
 # Video Research
 
-An [OpenClaw](https://github.com/openclaw) agent skill that fact-checks video content. Drop a YouTube link, get back a research-grade report with every claim verified against actual sources.
+An Claude skill that fact-checks video content. Drop a YouTube link, get back a research-grade report with every claim verified against actual sources.
 
 ## Why This Exists
 
